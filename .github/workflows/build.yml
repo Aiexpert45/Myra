@@ -73,7 +73,9 @@ jobs:
           gradle-version: "8.9"
 
       - name: Build debug APK
-        run: gradle assembleDebug --stacktrace
+        run: |
+          set -o pipefail
+          gradle assembleDebug --console=plain --stacktrace 2>&1 | tee build.log
 
       - name: Check APK was produced
         run: |
@@ -100,11 +102,25 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Report failure
+      - name: Show error summary
         if: failure()
         run: |
+          echo "=============== ERROR SUMMARY (screenshot this) ==============="
+          grep -n -E "^e: |What went wrong|Execution failed|Could not |error:|Unresolved|AAPT|Caused by: [a-zA-Z]" build.log | head -40 || true
+          echo "--- details ---"
+          grep -A12 "What went wrong" build.log | head -40 || true
           {
             echo "### ❌ MYRA AI build failed"
-            echo ""
-            echo "Open the failed step above and read the red error lines. Copy them to get the project fixed."
+            echo '```'
+            grep -n -E "^e: |What went wrong|Execution failed|Could not |error:|Unresolved|AAPT|Caused by: [a-zA-Z]" build.log | head -40 || true
+            grep -A12 "What went wrong" build.log | head -40 || true
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
