@@ -45,9 +45,9 @@ class SettingsStore(private val ctx: Context) {
 
     private fun createPrefs(): SharedPreferences {
         fun enc(): SharedPreferences = EncryptedSharedPreferences.create(
-            ctx,
             "myra_secure_prefs",
             MasterKeys.getOrCreate(MasterKeys.AES256_GCM_SPEC),
+            ctx,
             EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
             EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM
         )
